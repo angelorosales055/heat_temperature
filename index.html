@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cooling Cup Lab 3D — Heat &amp; Temperature Physics Simulation</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="thermal-top-bar" aria-hidden="true"></div>
+  <div class="page-shell">
+    <!-- Header -->
+    <header class="lab-header">
+      <div class="header-main">
+        <div class="eyebrow">
+          <span class="eyebrow-hot">Heat</span>
+          <span class="eyebrow-sep">&amp;</span>
+          <span class="eyebrow-cold">Temperature</span>
+          <span class="eyebrow-tag">· Interactive 3D Thermodynamics Lab</span>
+        </div>
+        <h1>Cooling Cup Lab <span class="badge-3d">3D</span></h1>
+        <p class="subtitle">
+          Explore 3D convective heating, vigorous boiling, cooling, and center-outward crystallization. Watch hot orange liquid calm into cold blue water and freeze into solid white ice while H₂O molecules transition across solid, liquid, and gas states.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button id="btnMolecular" class="pill-toggle" type="button" aria-pressed="true" title="Show 3D H2O molecules transitioning across Solid, Liquid, and Gas states">
+          <span class="dot"></span>
+          3D Molecules
+        </button>
+        <button id="btnAutoOrbit" class="pill-toggle" type="button" aria-pressed="false" title="Toggle continuous 360° presentation turntable rotation">
+          <span class="dot"></span>
+          360° Spin
+        </button>
+        <button id="btnExportPng" class="pill-btn" type="button" title="Download high-resolution PNG snapshot for your report">
+          Save snapshot (PNG)
+        </button>
+      </div>
+    </header>
+
+    <!-- Primary Simulation Workspace -->
+    <main class="lab-grid">
+      <!-- Left Column: 3D Experiment Bench + Temperature Chart -->
+      <div class="primary-column">
+        <!-- 3D Experiment Bench Card -->
+        <section class="card bench-card" aria-label="Interactive 3D Experiment Bench">
+          <div class="bench-stage" id="benchStage">
+            <div class="bench-topbar">
+              <div>
+                <h2 class="bench-title">3D Experiment bench</h2>
+                <div class="bench-ambient" id="ambientReadout">Surrounding air 140 °C · Drag bench to rotate 3D view</div>
+              </div>
+              <div class="bench-meta">
+                <button id="btnResetCamera" class="cam-reset-btn" type="button" title="Reset 3D camera angle">Reset 3D</button>
+                <span class="phase-pill hot" id="stageStatusPill">Hot chamber</span>
+                <div class="bench-clock" id="timeReadout">0.0 min</div>
+              </div>
+            </div>
+
+            <!-- Interactive 3D Perspective Canvas -->
+            <div class="canvas-wrap">
+              <canvas id="benchCanvas" width="760" height="310" aria-label="Interactive 360-degree 3D animation of two glass beakers showing hot orange boiling water, cold blue calming water, center-outward white ice crystal growth, 3D thermometer, spinning fan, and solid/liquid/gas H2O molecules"></canvas>
+              <div class="camera-hud">
+                <span class="camera-angle-pill" id="cameraAngleReadout">360° View · 0°</span>
+                <span class="camera-hint-chip" id="cameraHintChip">Drag 360° to orbit · Scroll to zoom</span>
+              </div>
+            </div>
+
+            <!-- Thermal Color Spectrum Scale Bar -->
+            <div class="thermal-scale-bar" aria-label="Temperature color guide">
+              <span class="scale-end cold">−25 °C Solid Ice</span>
+              <div class="scale-gradient">
+                <span class="scale-tick" style="left: 20%;">0 °C Freeze</span>
+                <span class="scale-tick" style="left: 52%;">45 °C Warm</span>
+                <span class="scale-tick" style="left: 86%;">100 °C Boil</span>
+              </div>
+              <span class="scale-end hot">100 °C+ Boiling</span>
+            </div>
+
+            <!-- Live Cup Telemetry & Molecular State Readouts -->
+            <div class="cup-readouts">
+              <div class="cup-metric" id="metricA">
+                <div class="metric-row">
+                  <span class="cup-label"><span class="badge badge-a">A</span> Still air</span>
+                  <span class="temp-value temp-a" id="tempA">80.0 °C</span>
+                </div>
+                <div class="metric-subrow">
+                  <span class="phase-text" id="phaseA">Heating · Hot liquid</span>
+                  <span class="extra-metric" id="heatRateA">+0 W</span>
+                </div>
+                <div class="mol-state-line" id="molStateA">Molecules: Fast-gliding liquid</div>
+              </div>
+
+              <div class="cup-metric" id="metricB">
+                <div class="metric-row">
+                  <span class="cup-label"><span class="badge badge-b">B</span> Fan-assisted</span>
+                  <span class="temp-value temp-b" id="tempB">80.0 °C</span>
+                </div>
+                <div class="metric-subrow">
+                  <span class="phase-text" id="phaseB">Heating · Hot liquid</span>
+                  <span class="extra-metric" id="heatRateB">+0 W</span>
+                </div>
+                <div class="mol-state-line" id="molStateB">Molecules: Fast-gliding liquid</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Playback & Scrubber Bar (Time Mode) -->
+          <div class="controls-bar" id="timeControlsBar">
+            <div class="controls-buttons">
+              <button id="btnPlayPause" class="btn-primary" type="button">
+                <span id="playPauseIcon">❚❚</span>
+                <span id="playPauseLabel">Pause</span>
+              </button>
+              <button id="btnReset" class="btn-secondary" type="button">Reset time</button>
+              <div class="speed-group" role="group" aria-label="Simulation speed">
+                <button class="speed-btn" data-speed="0.5" type="button">0.5×</button>
+                <button class="speed-btn active" data-speed="1" type="button">1×</button>
+                <button class="speed-btn" data-speed="2" type="button">2×</button>
+                <button class="speed-btn" data-speed="4" type="button">4×</button>
+              </div>
+            </div>
+            <label class="scrubber-wrap" for="timeSlider">
+              <span class="scrubber-label">Time</span>
+              <input id="timeSlider" type="range" min="0" max="60" step="0.05" value="0" />
+            </label>
+          </div>
+
+          <!-- Direct Temperature & Phase Scrubber Bar (Manual Explorer Mode) -->
+          <div class="controls-bar manual-bar hidden" id="manualControlsBar">
+            <div class="manual-header">
+              <span class="scrubber-label">Thermal &amp; Molecular State</span>
+              <span class="manual-state-readout" id="manualStateReadout">100.0 °C · Vigorous Boiling (Liquid → Gas)</span>
+            </div>
+            <div class="manual-slider-row">
+              <span class="temp-endpoint cold">−25 °C<br /><small>Solid ice</small></span>
+              <input id="manualThermalSlider" type="range" min="0" max="100" step="0.2" value="90" />
+              <span class="temp-endpoint hot">100 °C+<br /><small>Hot orange boil</small></span>
+            </div>
+            <div class="manual-presets">
+              <button type="button" class="preset-chip" data-manual="5">Solid Ice (−20 °C)</button>
+              <button type="button" class="preset-chip" data-manual="18">Frozen 100% (0 °C)</button>
+              <button type="button" class="preset-chip" data-manual="27">Freezing 50%</button>
+              <button type="button" class="preset-chip" data-manual="40">Cold Blue (8 °C)</button>
+              <button type="button" class="preset-chip" data-manual="62">Warm Amber (55 °C)</button>
+              <button type="button" class="preset-chip" data-manual="78">Hot Orange (90 °C)</button>
+              <button type="button" class="preset-chip" data-manual="98">Boiling Gas (100 °C)</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Temperature Over Time Graph Card -->
+        <section class="card chart-card" aria-label="Temperature over time graph">
+          <div class="chart-header">
+            <div>
+              <h2>Temperature over time</h2>
+              <p class="chart-hint" id="chartHint">Click or drag anywhere on the graph to scrub through hot boiling, cooling, and freezing.</p>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item">
+                <span class="legend-swatch swatch-a"></span>A · Still air
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch swatch-b"></span>B · Fan-assisted
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch swatch-air"></span>Surrounding air
+              </span>
+            </div>
+          </div>
+
+          <div class="chart-canvas-wrap">
+            <canvas id="chartCanvas" width="760" height="265" aria-label="Line graph of water temperature in Celsius over time in minutes"></canvas>
+            <div class="chart-tooltip hidden" id="chartTooltip"></div>
+          </div>
+
+          <!-- Milestone Summary Row -->
+          <div class="milestones-strip" id="milestonesStrip">
+            <div class="milestone-item">
+              <span class="milestone-title" id="targetMilestoneTitle">First time at 0 °C</span>
+              <span class="milestone-vals">
+                <strong class="val-a" id="mileTargetA">A · —</strong>
+                <strong class="val-b" id="mileTargetB">B · —</strong>
+              </span>
+            </div>
+            <div class="milestone-item">
+              <span class="milestone-title">Fully frozen (100% ice)</span>
+              <span class="milestone-vals">
+                <strong class="val-a" id="mileFreezeA">A · —</strong>
+                <strong class="val-b" id="mileFreezeB">B · —</strong>
+              </span>
+            </div>
+            <div class="milestone-item">
+              <span class="milestone-title">Cumulative heat Q</span>
+              <span class="milestone-vals">
+                <strong class="val-a" id="mileHeatA">A · 0.0 kJ</strong>
+                <strong class="val-b" id="mileHeatB">B · 0.0 kJ</strong>
+              </span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Experiment Settings Panel -->
+      <aside class="settings-column">
+        <section class="card settings-card" aria-label="Experiment settings">
+          <h2>Experiment settings</h2>
+
+          <div class="setting-group">
+            <label class="field-label" for="scenarioSelect">Scenario</label>
+            <select id="scenarioSelect" class="select-input">
+              <option value="boil_to_ice" selected>Boil to ice</option>
+              <option value="cooling_cup">Cooling cup (Room air)</option>
+              <option value="rapid_freeze">Cold blue water to solid ice</option>
+              <option value="heat_to_boil">Heat to fiery orange boil</option>
+              <option value="ice_to_boil">Solid ice to boiling gas</option>
+              <option value="manual_explorer">Manual temperature explorer</option>
+            </select>
+            <p class="helper-text" id="scenarioDescription">
+              First 7 min in a 140 °C hot chamber so both cups glow hot orange and boil into steam. Then both move into −25 °C freezer air, cooling to blue and freezing white from the center outward.
+            </p>
+          </div>
+
+          <div id="numericSettingsWrap">
+            <div class="settings-divider"></div>
+
+            <div class="setting-group">
+              <div class="section-kicker">Temperatures</div>
+
+              <div class="input-row">
+                <label for="inputStartTemp">Starting water</label>
+                <div class="input-unit-wrap">
+                  <input id="inputStartTemp" type="number" min="-30" max="100" step="1" value="80" />
+                  <span class="unit">°C</span>
+                </div>
+              </div>
+
+              <div class="input-row" id="rowChamberTemp">
+                <label for="inputChamberTemp">Chamber air (0–7 min)</label>
+                <div class="input-unit-wrap">
+                  <input id="inputChamberTemp" type="number" min="100" max="220" step="5" value="140" />
+                  <span class="unit">°C</span>
+                </div>
+              </div>
+
+              <div class="input-row">
+                <label for="inputAirTemp" id="labelAirTemp">Air after transfer</label>
+                <div class="input-unit-wrap">
+                  <input id="inputAirTemp" type="number" min="-40" max="180" step="1" value="-25" />
+                  <span class="unit">°C</span>
+                </div>
+              </div>
+
+              <div class="input-row">
+                <label for="inputTargetTemp">Target</label>
+                <div class="input-unit-wrap">
+                  <input id="inputTargetTemp" type="number" min="-30" max="100" step="1" value="0" />
+                  <span class="unit">°C</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-divider"></div>
+
+            <div class="setting-group">
+              <div class="section-kicker">Cooling constants · k</div>
+
+              <div class="input-row">
+                <label for="inputKA">A · Still air</label>
+                <div class="input-unit-wrap">
+                  <input id="inputKA" type="number" min="0.02" max="0.60" step="0.01" value="0.12" />
+                  <span class="unit">min⁻¹</span>
+                </div>
+              </div>
+
+              <div class="input-row">
+                <label for="inputKB">B · Fan-assisted</label>
+                <div class="input-unit-wrap">
+                  <input id="inputKB" type="number" min="0.02" max="0.60" step="0.01" value="0.18" />
+                  <span class="unit">min⁻¹</span>
+                </div>
+              </div>
+
+              <div class="input-row">
+                <label for="inputMass">Water mass (m)</label>
+                <div class="input-unit-wrap">
+                  <input id="inputMass" type="number" min="0.05" max="2.00" step="0.05" value="0.25" />
+                  <span class="unit">kg</span>
+                </div>
+              </div>
+
+              <p class="helper-text">
+                The constants represent convective heat exchange for the initial amount of liquid water. Change one setting at a time to compare its effect.
+              </p>
+            </div>
+          </div>
+
+          <div id="manualSettingsNote" class="manual-note hidden">
+            <div class="settings-divider"></div>
+            <div class="section-kicker">Direct 3D Reanimation Mode</div>
+            <p class="helper-text">
+              Drag the <strong>Thermal &amp; Molecular State</strong> slider on the bench (or click a preset) to smoothly morph the 3D cups between <strong>solid frosted-white ice (−25 °C)</strong>, <strong>center-outward freezing (0 °C)</strong>, <strong>calm cold blue water</strong>, <strong>warm amber</strong>, and <strong>fiery orange boiling with escaping gas molecules (100 °C)</strong>.
+            </p>
+          </div>
+
+          <div class="settings-divider"></div>
+
+          <!-- Thermal Color & Molecular Phase Legend -->
+          <div class="phase-legend">
+            <div class="section-kicker">Thermal Color &amp; Molecular Guide</div>
+            <ul>
+              <li><span class="swatch-dot dot-gas"></span><span><strong>100 °C Boiling (Liquid → Gas):</strong> Fiery orange water; energized orange H₂O gas molecules break free and zoom into the air.</span></li>
+              <li><span class="swatch-dot dot-warm"></span><span><strong>50–99 °C Hot / Warm Liquid:</strong> Glowing amber-orange fluid; molecules slide rapidly past each other with transient bonds.</span></li>
+              <li><span class="swatch-dot dot-calm"></span><span><strong>1–49 °C Cold Liquid:</strong> Deep arctic blue calm water; blue molecules glide slowly and gently settle near 0 °C.</span></li>
+              <li><span class="swatch-dot dot-freeze"></span><span><strong>0 °C Freezing (Liquid → Solid):</strong> White crystalline ice grows from center outward; inner molecules lock into a bonded 3D lattice.</span></li>
+              <li><span class="swatch-dot dot-solid"></span><span><strong>&lt; 0 °C Solid Ice:</strong> Rigid icy-white 3D block; all molecules locked in hexagonal lattice vibrating in place.</span></li>
+            </ul>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Below-the-Fold Educational & Lab Examination Documentation Panel -->
+    <section class="card edu-card" aria-label="Physics principles, analysis, and applications">
+      <div class="edu-tabs" role="tablist">
+        <button class="edu-tab active" role="tab" aria-selected="true" data-tab="physics" type="button">Physics &amp; Live Equations</button>
+        <button class="edu-tab" role="tab" aria-selected="false" data-tab="analysis" type="button">Analysis &amp; Interpretation</button>
+        <button class="edu-tab" role="tab" aria-selected="false" data-tab="applications" type="button">Real-Life Applications</button>
+        <button class="edu-tab" role="tab" aria-selected="false" data-tab="references" type="button">References</button>
+      </div>
+
+      <!-- Tab 1: Physics & Live Equations -->
+      <div class="edu-panel active" id="tab-physics" role="tabpanel">
+        <div class="edu-grid-two">
+          <div>
+            <h3>Governing Thermodynamics Equations</h3>
+            <div class="equation-list">
+              <div class="eq-box">
+                <div class="eq-name">1. Newton's Law of Cooling / Heating</div>
+                <div class="eq-formula">dT / dt = −k · (T − T<sub>env</sub>)</div>
+                <div class="eq-live" id="liveEqNewton">At t = 0.0 min: dT/dt (A) = +7.20 °C/min · (B) = +10.80 °C/min</div>
+              </div>
+
+              <div class="eq-box">
+                <div class="eq-name">2. Sensible Heat Transfer</div>
+                <div class="eq-formula">Q = m · c · ΔT &nbsp;&nbsp;|&nbsp;&nbsp; P = dQ/dt = m<sub>0</sub> c<sub>w</sub> k (T<sub>env</sub> − T)</div>
+                <div class="eq-live" id="liveEqSensible">Instantaneous power: P<sub>A</sub> = +125.6 W · P<sub>B</sub> = +188.4 W</div>
+              </div>
+
+              <div class="eq-box">
+                <div class="eq-name">3. Latent Heat of Vaporization (100 °C Liquid → Gas Plateau)</div>
+                <div class="eq-formula">Q<sub>v</sub> = m<sub>evap</sub> · L<sub>v</sub> &nbsp;&nbsp;(L<sub>v</sub> = 2,260 kJ/kg)</div>
+                <div class="eq-live" id="liveEqLatentV">Evaporated mass: A = 0.00 g (0.00%) · B = 0.00 g (0.00%)</div>
+              </div>
+
+              <div class="eq-box">
+                <div class="eq-name">4. Latent Heat of Fusion (0 °C Liquid → Solid Plateau)</div>
+                <div class="eq-formula">Q<sub>f</sub> = m<sub>ice</sub> · L<sub>f</sub> &nbsp;&nbsp;(L<sub>f</sub> = 334 kJ/kg)</div>
+                <div class="eq-live" id="liveEqLatentF">Frozen mass: A = 0.00 g (0.0% ice) · B = 0.00 g (0.0% ice)</div>
+              </div>
+
+              <div class="eq-box">
+                <div class="eq-name">5. Absolute Temperature Scale Conversion</div>
+                <div class="eq-formula">T(K) = T(°C) + 273.15</div>
+                <div class="eq-live" id="liveEqKelvin">Absolute temp: T<sub>A</sub> = 353.15 K · T<sub>B</sub> = 353.15 K</div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3>Physical Variables &amp; SI Constants</h3>
+            <table class="vars-table">
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th>Physical Quantity</th>
+                  <th>Value / Units</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>T</code></td>
+                  <td>Water / ice temperature</td>
+                  <td>°C (or K = °C + 273.15)</td>
+                </tr>
+                <tr>
+                  <td><code>T<sub>env</sub></code></td>
+                  <td>Surrounding air temperature</td>
+                  <td>°C</td>
+                </tr>
+                <tr>
+                  <td><code>k</code></td>
+                  <td>Convective cooling/heating constant (<em>hA / m<sub>0</sub>c<sub>w</sub></em>)</td>
+                  <td>min⁻¹</td>
+                </tr>
+                <tr>
+                  <td><code>m<sub>0</sub></code></td>
+                  <td>Initial water mass in each cup</td>
+                  <td>kg (default 0.25 kg ≈ 250 mL)</td>
+                </tr>
+                <tr>
+                  <td><code>c<sub>w</sub></code></td>
+                  <td>Specific heat capacity of liquid water</td>
+                  <td>4,186 J/(kg·°C)</td>
+                </tr>
+                <tr>
+                  <td><code>c<sub>ice</sub></code></td>
+                  <td>Specific heat capacity of solid ice</td>
+                  <td>2,090 J/(kg·°C)</td>
+                </tr>
+                <tr>
+                  <td><code>L<sub>v</sub></code></td>
+                  <td>Latent heat of vaporization (at 100 °C)</td>
+                  <td>2.26 × 10⁶ J/kg</td>
+                </tr>
+                <tr>
+                  <td><code>L<sub>f</sub></code></td>
+                  <td>Latent heat of fusion (at 0 °C)</td>
+                  <td>3.34 × 10⁵ J/kg</td>
+                </tr>
+                <tr>
+                  <td><code>Q, P</code></td>
+                  <td>Thermal energy &amp; heat transfer rate (<em>dQ/dt</em>)</td>
+                  <td>J (or kJ), W (J/s)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Analysis & Interpretation -->
+      <div class="edu-panel" id="tab-analysis" role="tabpanel">
+        <h3>Live Experimental Analysis</h3>
+        <div class="analysis-callout" id="dynamicAnalysisBox">
+          Run or adjust settings to inspect how airflow, ambient temperature, and latent heat affect both cups.
+        </div>
+        <div class="analysis-cards">
+          <article class="mini-card">
+            <h4>Molecular Phase Transitions (Solid ↔ Liquid ↔ Gas)</h4>
+            <p>
+              In <strong>Solid ice</strong> (&le; 0 °C), H₂O molecules lock into an ordered 3D hexagonal crystal lattice linked by hydrogen bonds and vibrate in place. In <strong>Liquid water</strong> (0–100 °C), molecules break rigid lattice locks and slide past one another—speeding up as liquid heats from cold blue to hot orange. At <strong>100 °C boiling</strong>, high-energy molecules escape into the air as fast, widely spaced <strong>Gas</strong> particles.
+            </p>
+          </article>
+          <article class="mini-card">
+            <h4>Effect of Forced Airflow (Cup B vs. Cup A)</h4>
+            <p>
+              The 3D laboratory fan continuously sweeps away the thin insulating air boundary layer around Cup B, raising <em>k</em> from <code>0.12</code> to <code>0.18 min⁻¹</code>. Cup B reaches fiery-orange boiling earlier, launches more gas molecules into steam, cools to cold blue faster, and finishes center-outward freezing 13.7 minutes sooner than Cup A.
+            </p>
+          </article>
+          <article class="mini-card">
+            <h4>Why Plateaus Flatten at 100 °C &amp; 0 °C</h4>
+            <p>
+              During boiling and freezing, thermal energy goes into breaking or forming intermolecular bonds—<strong>latent heat</strong> (<em>Q = mL</em>)—instead of changing average translational kinetic energy, producing flat horizontal plateaus on the graph.
+            </p>
+          </article>
+          <article class="mini-card">
+            <h4>Why Solid Ice Cools Faster Below 0 °C</h4>
+            <p>
+              Once 100% frozen into white solid ice, the temperature curve drops nearly twice as steeply because solid ice has roughly half the specific heat capacity of liquid water (<code>2,090</code> vs. <code>4,186 J/(kg·°C)</code>).
+            </p>
+          </article>
+        </div>
+      </div>
+
+      <!-- Tab 3: Real-Life Applications -->
+      <div class="edu-panel" id="tab-applications" role="tabpanel">
+        <h3>Real-Life, Industry &amp; Multimedia Applications</h3>
+        <div class="analysis-cards">
+          <article class="mini-card">
+            <h4>Everyday Heating &amp; Cooling</h4>
+            <p>
+              Blowing across hot soup or coffee mirrors Cup B's forced-convection airflow. Cooking utilizes the 100 °C boiling plateau for steady thermal control, while ice cubes absorb 334 kJ/kg of heat at 0 °C during melting to keep drinks cold.
+            </p>
+          </article>
+          <article class="mini-card">
+            <h4>Computing &amp; Thermal Engineering</h4>
+            <p>
+              CPU/GPU heat sinks, case fans, and liquid-cooling loops apply Newton's Law of Cooling (<em>P = hAΔT</em>) and phase-change heat pipes to prevent thermal throttling during heavy 3D rendering workloads.
+            </p>
+          </article>
+          <article class="mini-card">
+            <h4>HVAC, Refrigeration &amp; Steam Turbines</h4>
+            <p>
+              Refrigerators and air conditioners exploit vaporization and condensation plateaus to pump heat efficiently, while power plants harness water's enormous latent heat of vaporization (2,260 kJ/kg) to drive turbines.
+            </p>
+          </article>
+          <article class="mini-card">
+            <h4>3D Multimedia Development &amp; SDGs</h4>
+            <p>
+              Building a custom 3D perspective lab with thermal color mapping, procedural crystallization, and kinetic particle physics demonstrates interactive 3D multimedia craft while supporting <strong>SDG 4 (Quality Education)</strong> and <strong>SDG 10 (Reduced Inequalities)</strong> with zero paid software.
+            </p>
+          </article>
+        </div>
+      </div>
+
+      <!-- Tab 4: References -->
+      <div class="edu-panel" id="tab-references" role="tabpanel">
+        <h3>References &amp; Scientific Sources</h3>
+        <ol class="ref-list">
+          <li>
+            Halliday, D., Resnick, R., &amp; Walker, J. (2018). <em>Fundamentals of Physics</em> (11th ed., Ch. 18: Temperature, Heat, and the First Law of Thermodynamics). Wiley.
+          </li>
+          <li>
+            Young, H. D., &amp; Freedman, R. A. (2020). <em>University Physics with Modern Physics</em> (15th ed., Ch. 17: Temperature and Heat). Pearson.
+          </li>
+          <li>
+            Ling, S. J., Sanny, J., &amp; Moebs, W. (2016). <em>University Physics Volume 2</em> (Ch. 1: Temperature and Heat — Phase Changes &amp; Heat Transfer). OpenStax, Rice University.
+          </li>
+          <li>
+            National Institute of Standards and Technology (NIST). <em>Thermophysical Properties of Fluid Systems (Water — Specific Heat &amp; Latent Heat Constants)</em>. NIST Chemistry WebBook.
+          </li>
+          <li>
+            MDN Web Docs. <em>HTML5 Canvas 2D Rendering Context &amp; requestAnimationFrame API</em>. Mozilla Foundation.
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <footer class="lab-footer">
+      <span>Physics Coding and Simulation · Thermodynamics: Heat &amp; Temperature (3D Edition)</span>
+      <span>HTML5 · CSS3 · Custom 3D Canvas Engine (Zero External Dependencies)</span>
+    </footer>
+  </div>
+
+  <script src="simulation.js"></script>
+</body>
+</html>
